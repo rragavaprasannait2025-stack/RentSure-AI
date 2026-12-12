@@ -224,3 +224,25 @@ def test_ai_graceful_fallback(app):
         assert fallback["available"] is False
         assert fallback["is_fallback"] is True
         assert "human review" in fallback["message"].lower()
+
+
+def test_json_error_handlers(client):
+    not_found = client.get("/api/nonexistent-endpoint")
+    assert not_found.status_code == 404
+    nf_payload = not_found.get_json()
+    assert nf_payload["success"] is False
+    assert nf_payload["error"]["code"] == 404
+
+    method_not_allowed = client.post("/api/health")
+    assert method_not_allowed.status_code == 405
+    mna_payload = method_not_allowed.get_json()
+    assert mna_payload["success"] is False
+    assert mna_payload["error"]["code"] == 405
+
+
+def test_production_config_requires_explicit_secrets():
+    with pytest.raises(RuntimeError) as exc_info:
+        create_app("production")
+    assert "SECRET_KEY" in str(exc_info.value)
+    assert "JWT_SECRET_KEY" in str(exc_info.value)
+    assert "DATABASE_URL" in str(exc_info.value)

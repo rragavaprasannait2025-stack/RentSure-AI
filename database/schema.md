@@ -90,7 +90,8 @@ erDiagram
 - `currency` (String(8), default `'USD'`)
 - `payment_method` (String(40), default `'simulated_card'`)
 - `transaction_reference` (String(64), unique, not null)
-- `status` (String(32), default `'pending'`)
+- `idempotency_key` (String(64), unique, indexed, nullable) — prevents duplicate simulated payment charges
+- `status` (String(32), default `'pending'`) — `pending | completed | failed | refunded`
 - `is_simulated` (Boolean, default `True`)
 - `paid_at` (DateTime UTC, nullable)
 - `created_at` (DateTime UTC)
@@ -100,13 +101,15 @@ erDiagram
 - `booking_id` (FK -> `bookings.id` ON DELETE CASCADE, indexed)
 - `vehicle_id` (FK -> `vehicles.id` ON DELETE RESTRICT, indexed)
 - `inspector_user_id` (FK -> `users.id` ON DELETE SET NULL, nullable)
-- `inspection_stage` (String(32), not null) — `pre_rental | post_rental`
+- `inspection_stage` (String(32), not null; unique with `booking_id` via `uq_inspections_booking_stage`) — `pre_rental | post_rental`
 - `odometer_reading` (Integer, nullable)
 - `fuel_level` (String(32), nullable)
-- `overall_status` (String(40), default `'pending_images'`, indexed)
+- `overall_status` (String(40), default `'pending_images'`, indexed) — `pending_images | submitted | analyzing | flagged_for_review | fallback_manual_review | cleared | admin_reviewed`
 - `ai_summary` (Text, nullable)
-- `ai_service_status` (String(40), default `'not_run'`)
+- `ai_service_status` (String(40), default `'not_run'`) — `not_run | completed | unavailable_fallback | timeout_fallback | quota_fallback | error_fallback | insufficient_images`
+- `ai_metadata_json` (JSON, nullable) — matched/missing angles, comparison limitations, analysis timestamp
 - `notes` (Text, nullable)
+- `admin_notes` (Text, nullable) — timestamped administrator review notes
 - `inspected_at` (DateTime UTC, nullable)
 - `created_at`, `updated_at` (DateTime UTC)
 
@@ -162,3 +165,11 @@ erDiagram
 - `related_entity_id` (Integer, nullable)
 - `is_read` (Boolean, default `False`, indexed)
 - `created_at` (DateTime UTC)
+
+### 11. `revoked_tokens` (`RevokedToken`) *(Added in Module 4)*
+- `id` (PK, Integer)
+- `jti` (String(64), unique, indexed, not null)
+- `token_type` (String(16), not null) — `access | refresh`
+- `user_id` (FK -> `users.id` ON DELETE CASCADE, nullable)
+- `revoked_at` (DateTime UTC, not null)
+- `expires_at` (DateTime UTC, nullable)

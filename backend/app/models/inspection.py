@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, Numeric, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import TimestampMixin, utc_now
@@ -19,6 +19,11 @@ class Inspection(TimestampMixin, db.Model):
     """Vehicle Condition Passport inspection session linked to a booking."""
 
     __tablename__ = "inspections"
+    __table_args__ = (
+        UniqueConstraint(
+            "booking_id", "inspection_stage", name="uq_inspections_booking_stage"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     booking_id: Mapped[int] = mapped_column(
@@ -42,7 +47,9 @@ class Inspection(TimestampMixin, db.Model):
     ai_service_status: Mapped[str] = mapped_column(
         String(40), default="not_run", nullable=False
     )
+    ai_metadata_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     inspected_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

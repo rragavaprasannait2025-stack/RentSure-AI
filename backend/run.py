@@ -2,8 +2,13 @@
 
 import os
 from app import create_app
+from app.utils.seed import seed_vehicles_if_empty
 
 app = create_app()
+
+if os.getenv("FLASK_ENV", "development").lower() == "development":
+    with app.app_context():
+        seed_vehicles_if_empty()
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "5000"))

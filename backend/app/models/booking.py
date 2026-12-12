@@ -83,6 +83,9 @@ class Payment(db.Model):
     transaction_reference: Mapped[str] = mapped_column(
         String(64), unique=True, nullable=False
     )
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )
     status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     is_simulated: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
